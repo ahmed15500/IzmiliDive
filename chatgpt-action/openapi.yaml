@@ -1,0 +1,59 @@
+openapi: 3.1.0
+info:
+  title: IzmiliDive Phone Control
+  description: >
+    Control Ahmed's Android phone through the IzmiliDive hub.
+    One command per call. Send/pay/delete confirmations are not allowed.
+    Screen must be on and unlocked; the floating stop button freezes everything.
+  version: 1.0.0
+servers:
+  - url: https://izmilidive-hub.usabahrawy.workers.dev
+paths:
+  /api/command:
+    post:
+      operationId: phoneCommand
+      summary: Run one command on Ahmed's phone and return its result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type:
+                  type: string
+                  enum: [ping, shot, tree, tap, swipe, type, open, back, home,
+                         recents, tap_text, wait_text, wait, batch]
+                  description: >
+                    ping = check phone responds. shot = screenshot (jpeg_base64,
+                    720px wide; multiply image coordinates by 1.5 for screen taps).
+                    tree = accessibility UI tree with element bounds.
+                    tap args {x,y} in real screen pixels (1080x2400).
+                    swipe args {x1,y1,x2,y2,ms}. type args {text}.
+                    open args {package}. tap_text args {text}.
+                    wait_text args {text,timeout_ms}. wait args {ms}.
+                    batch args {steps:[{type,args}...], shot:true}.
+                args:
+                  type: object
+                  additionalProperties: true
+                  description: Command arguments as described per type.
+      responses:
+        '200':
+          description: Phone result {id, ok, data} or {id, ok:false, error}
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401': { description: Wrong or missing token }
+        '403': { description: Command type or confirm=true not allowed for chat }
+        '503': { description: Phone offline }
+        '504': { description: Timeout waiting for phone }
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
