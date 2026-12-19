@@ -1,0 +1,35 @@
+# IzmiliDive — إزميلي دايف
+
+نسخة أندرويد بتاعتنا من فكرة MuseDive: إزميلي (من الشات) يقدر يشوف شاشة موبايل أحمد ويدوس ويسحب ويكتب ويفتح تطبيقات، بزرار إيقاف فوري وبوابة أمان للدوسات الخطيرة.
+
+Ahmed's own Android equivalent of MuseDive: Muse operates his phone (screenshot, UI tree, tap, swipe, type, open apps, back/home) through a relay, with a floating stop button and a safety gate on dangerous taps.
+
+## المكونات / Components
+- `app/` — تطبيق أندرويد (Java، من غير مكتبات خارجية): AccessibilityService + Foreground polling service + زرار إيقاف عائم.
+- `relay/` — Supabase Edge Function (`izmilidive-relay`) + جدول `izmili_commands` في مشروع Mashwar (جدول وفانكشن منفصلين، RLS مقفول، الوصول بـservice role جوه الفانكشن بس).
+- `client/phone_ctl.py` — أداة التحكم من عند إزميلي: `ping | shot | tree | tap | swipe | type | open | back | home | recents`.
+- `build-apk.sh` — بناء يدوي (aapt2+javac+d8+apksigner) من غير Gradle. وفيه GitHub Actions workflow جاهز.
+
+## التثبيت على الموبايل / Install (Ahmed)
+1. نزّل `IzmiliDive.apk` وثبّته (اسمح بالتثبيت من مصدر غير معروف لو طلب).
+2. افتح التطبيق، حط المفتاح السري (token) اللي إزميلي هيبعتهولك، ودوس «حفظ». رابط الـrelay مكتوب جاهز.
+3. دوس «١) تفعيل إمكانية الوصول» وفعّل IzmiliDive. لو الزرار رمادي (Restricted setting): إعدادات التطبيق ← ⋮ ← السماح بالإعدادات المقيدة، وبعدين ارجع فعّل.
+4. دوس «٢) السماح بالزرار العائم» واسمح.
+5. دوس «٣) تشغيل الخدمة». هيظهر زرار «⏸ إزميلي» عائم وإشعار ثابت.
+6. قول لإزميلي في الشات «جرّب» وهو هيعمل ping وسكرين شوت للتأكيد.
+
+## التحديث التلقائي / Self-update
+- عند فتح التطبيق، بيفحص في الخلفية آخر إصدار من GitHub Releases:
+  `https://api.github.com/repos/ahmed15500/IzmiliDive/releases/latest`
+- بيقارن وسم الإصدار (tag زي `v12`) برقم النسخة المثبتة (versionCode). لو فيه أحدث، بيظهر حوار عربي بزر «تحديث».
+- «تحديث» بينزّل ملف الـAPK من أصول الإصدار (release assets) عبر DownloadManager، وبعدين يفتح مثبّت الحزم. أول مرة ممكن يطلب السماح لـIzmiliDive بتثبيت التطبيقات (Install unknown apps) — اسمح وارجع دوس «تحديث».
+- مهم: كل إصدار لازم يتنشر بوسم `v<versionCode>` (مثال: versionCode 11 ← وسم `v11`) وملف APK مرفق في الإصدار، ولازم الـAPK يكون موقّع بنفس مفتاح التوقيع بتاع النسخة المثبتة وإلا أندرويد هيرفض التثبيت فوقها.
+- On launch the app checks the latest GitHub Release in the background, compares its tag (`v<versionCode>`) with the installed versionCode, and offers a one-tap download + install. Release APKs must be signed with the same key as the installed copy.
+
+## الأمان / Security
+- صلاحية إمكانية الوصول = التطبيق يقدر يشوف كل اللي على الشاشة ويدوس في أي تطبيق. ما تفعّلهاش إلا وانت فاهم ده.
+- زرار الإيقاف العائم بيجمد تنفيذ أي أمر فورًا، وفيه إيقاف من الإشعار كمان.
+- أي دوسة على زرار شكله إرسال/دفع/شراء/حذف بتترفض إلا لو الأمر جاي بـconfirm صريح بعد موافقة أحمد.
+- كل طلب للـrelay لازم يحمل المفتاح السري؛ الأوامر بتنتهي بعد ٣ دقائق؛ النتائج بتتخزن آخر ٥٠ بس في جدول مقفول بـRLS.
+- المفتاح مش موجود في الكود ولا الـAPK؛ محفوظ عند إزميلي في `.relay-secret` (0600) وانت بتدخله بنفسك في التطبيق.
+- السكرين شوتات بتعدي على الـrelay كـbase64 وبتتخزن مؤقتًا في جدول النتائج — ما تفتحش حاجة حساسة وانت مشغّل الخدمة إلا لو محتاج.

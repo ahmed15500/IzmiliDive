@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IzmiliDive</string>
+    <string name="a11y_desc">بيخلي إزميلي (مساعد أحمد الشخصي) يشوف الشاشة ويدوس ويكتب بأوامر من الشات. فيه زرار إيقاف فوري.</string>
+</resources>

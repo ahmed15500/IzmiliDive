@@ -1,0 +1,26 @@
+# Secrets & local config — never publish
+.relay-secret
+*.jks
+*.keystore
+signing/
+local.properties
+.env
+.env.*
+*.local.json
+izmilidive.json
+
+# Build output & binaries
+build/
+*.apk
+*.idsig
+*.aab
+
+# Node / Python
+node_modules/
+__pycache__/
+*.pyc
+
+# Logs & local notes
+daemon.log
+*.log
+BUILD-LOG.md
