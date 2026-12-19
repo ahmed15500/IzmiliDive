@@ -42,7 +42,16 @@ Ahmed's own Android equivalent of MuseDive: Muse operates his phone (screenshot,
 - السكرين شوتات بتعدي على الـrelay كـbase64 وبتتخزن مؤقتًا في جدول النتائج — ما تفتحش حاجة حساسة وانت مشغّل الخدمة إلا لو محتاج.
 
 ## جسر ChatGPT / ChatGPT bridge
-- `POST /api/command` على الـhub بسر منفصل (`CHAT_TOKEN`، محفوظ محليًا في `.chat-token` ‏0600) يخلي Custom GPT Action يبعت أمرًا واحدًا للتليفون وينتظر نتيجته (مهلة ٢٥ ثانية).
-- الأوامر المسموحة لشات: ping, shot, tree, tap, swipe, type, open, back, home, recents, tap_text, wait_text, wait, batch. أي `confirm=true` بيترفض 403، والأنواع غير المدرجة بتترفض.
-- `GET /api/health` من غير سر. إعداد الـCustom GPT في `chatgpt-action/` (openapi.yaml + README).
-- A separate limited token lets a Custom GPT Action drive the phone over HTTP; send/pay/delete confirmations are refused, and the floating stop button freezes chat commands too.
+- MCP (الطريقة الحالية): `POST /mcp` على الـhub (Streamable HTTP، JSON-RPC)
+  بأداة واحدة `phone_command`، ومصادقة OAuth 2.1 على نفس الـWorker
+  (`/.well-known/oauth-authorization-server` و`/.well-known/oauth-protected-resource`
+  و`/authorize` و`/token` و`/register`): أحمد بيدخّل سر الشات مرة في صفحة
+  التفويض، والتوكن موقّع HMAC بمفتاح مشتق من `CHAT_TOKEN` وصالح ٣٠ يومًا
+  مع refresh. لقطة الشاشة ترجع محتوى صورة MCP.
+- HTTP (الطريقة القديمة): `POST /api/command` بسر منفصل (`CHAT_TOKEN`،
+  محفوظ محليًا في `.chat-token` ‏0600) يخلي Custom GPT Action يبعت أمرًا
+  واحدًا للتليفون وينتظر نتيجته (مهلة ٢٥ ثانية).
+- الطريقتين بنفس الحدود: أنواع أوامر محددة، وأي `confirm=true`
+  (إرسال/دفع/حذف) بيترفض لشات.
+- `GET /api/health` من غير سر. خطوات الإضافة في `chatgpt-action/`
+  (README + openapi.yaml للطريقة القديمة).
