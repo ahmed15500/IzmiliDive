@@ -1,0 +1,22 @@
+name: Build IzmiliDive APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install Android SDK pieces
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+      - name: Build APK (manual pipeline, no Gradle)
+        run: |
+          mkdir -p "$HOME/workspace/tools"
+          ln -sfn "$JAVA_HOME" "$HOME/workspace/tools/jdk17"
+          # build-apk.sh expects build-tools/android-14 layout from the direct zip
+          ln -sfn "$ANDROID_HOME/build-tools/34.0.0" "$ANDROID_HOME/build-tools/android-14"
+          ./build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: IzmiliDive-apk, path: IzmiliDive.apk }
