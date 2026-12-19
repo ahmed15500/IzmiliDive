@@ -4,6 +4,13 @@
 
 Ahmed's own Android equivalent of MuseDive: Muse operates his phone (screenshot, UI tree, tap, swipe, type, open apps, back/home) through a relay, with a floating stop button and a safety gate on dangerous taps.
 
+## الشكل واللوجو / Design (v12)
+- لوجو خاص: إزميلي الفلاح بالجلابية التركوازي ماسك موبايل عملاق شاشته مضيئة وموجات تحكم ولمسات طالعة منه، على خلفية كحلي غامق بهرم صغير — نفس هوية IzmiliPad البصرية (كحلي/تركوازي/برتقالي).
+- أيقونة تطبيق كاملة: adaptive icon + أيقونات تقليدية ودائرية بكل الكثافات.
+- واجهة كحلي متدرجة ببطاقات مدورة (الحالة/التفعيل/الإعدادات)، صفوف حالة ملونة بنقاط، وزرار «تشغيل الخدمة» الأبرز بتدرج تركوازي→برتقالي، عربي RTL.
+- المفتاح السري بيظهر مقنّعًا (نقط) مع زرار إظهار/إخفاء، عشان ما يظهرش في صور الشاشة.
+- v12: new logo (Izmili the farmer holding a glowing phone with control waves), full adaptive + legacy round launcher icons, dark-navy card UI matching IzmiliPad, and the token field masked with a show/hide toggle.
+
 ## المكونات / Components
 - `app/` — تطبيق أندرويد (Java، من غير مكتبات خارجية): AccessibilityService + Foreground polling service + زرار إيقاف عائم.
 - `relay/` — Supabase Edge Function (`izmilidive-relay`) + جدول `izmili_commands` في مشروع Mashwar (جدول وفانكشن منفصلين، RLS مقفول، الوصول بـservice role جوه الفانكشن بس).
