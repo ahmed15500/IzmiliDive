@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """IzmiliDive client — Muse drives Ahmed's phone through the relay.
 Config: IZMILI_RELAY + IZMILI_TOKEN env vars, or ~/.config/izmilidive.json {"relay": "...", "token": "..."}
-Usage: phone_ctl.py ping | shot [out.jpg] | tree | tap X Y [--confirm] | swipe X1 Y1 X2 Y2 [ms]
+Usage: phone_ctl.py ping | shot [out.jpg] [--region l,t,r,b] [--if-changed]
+       | tree | model | diff | waitchange [timeout_ms]
+       | tap X Y [--confirm] | swipe X1 Y1 X2 Y2 [ms]
        | type "text" | open <package> | back | home | recents
+v13: model/diff/waitchange read the live screen model (no screenshot);
+shot --region crops, --if-changed returns "unchanged" instead of an image
+when the region hash matches the last shot. tap/type replies include a
+"change" diff from the screen model, so no verification screenshot is needed.
 """
 import base64, json, os, sys, time, urllib.request
 
@@ -82,10 +88,23 @@ def main():
     a = [x for x in a if x != "--confirm"]
     if cmd == "ping": print(json.dumps(run("ping"), ensure_ascii=False))
     elif cmd == "shot":
-        d = run("screenshot"); out = a[1] if len(a) > 1 else "shot.jpg"
-        open(out, "wb").write(base64.b64decode(d["jpeg_base64"]))
-        print(f"{out} {d['width']}x{d['height']} (screen {d['screen_width']}x{d['screen_height']})")
+        args = {}
+        if "--region" in a:
+            i=a.index("--region"); args["region"]=[int(x) for x in a[i+1].split(",")]; a=a[:i]+a[i+2:]
+        if "--if-changed" in a:
+            args["if_changed"]=True; a=[x for x in a if x!="--if-changed"]
+        d = run("screenshot", args); out = a[1] if len(a) > 1 else "shot.jpg"
+        if d.get("unchanged"):
+            print(f"unchanged hash={d.get('hash')} region={d.get('region')} — no image sent")
+        else:
+            open(out, "wb").write(base64.b64decode(d["jpeg_base64"]))
+            print(f"{out} {d['width']}x{d['height']} (screen {d['screen_width']}x{d['screen_height']}) hash={d.get('hash')}")
     elif cmd == "tree": print(json.dumps(run("tree")["tree"], ensure_ascii=False, indent=1))
+    elif cmd == "model": print(json.dumps(run("model"), ensure_ascii=False, indent=1))
+    elif cmd == "diff": print(json.dumps(run("diff"), ensure_ascii=False, indent=1))
+    elif cmd == "waitchange":
+        print(json.dumps(run("wait_change", {"timeout_ms": int(a[1]) if len(a)>1 else 15000},
+                             wait=(int(a[1])//1000+30) if len(a)>1 else 60), ensure_ascii=False, indent=1))
     elif cmd == "tap": print(run("tap", {"x": int(a[1]), "y": int(a[2])}, confirm))
     elif cmd == "swipe":
         print(run("swipe", {"x1": int(a[1]), "y1": int(a[2]), "x2": int(a[3]), "y2": int(a[4]),

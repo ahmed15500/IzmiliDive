@@ -6,7 +6,8 @@
 // carrying confirm=true (send/pay/delete) are refused for chat.
 // MCP: POST /mcp (Streamable HTTP) with OAuth 2.1 (see below) exposes the
 // same phone_command tool to ChatGPT as a custom MCP server.
-const CHAT_TYPES = new Set(["ping","shot","screenshot","tree","tap","swipe",
+const CHAT_TYPES = new Set(["ping","shot","screenshot","shot_if_changed","tree",
+  "model","diff","wait_change","tap","swipe",
   "type","open","back","home","recents","tap_text","wait_text","wait","batch"]);
 const CORS = { "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -252,10 +253,16 @@ const PHONE_TOOL = {
     type: "object",
     properties: {
       type: { type: "string",
-        enum: ["ping", "shot", "tree", "tap", "swipe", "type", "open", "back",
+        enum: ["ping", "shot", "shot_if_changed", "tree", "model", "diff",
+          "wait_change", "tap", "swipe", "type", "open", "back",
           "home", "recents", "tap_text", "wait_text", "wait", "batch"],
         description: "ping=check phone responds. shot=screenshot image. " +
-          "tree=accessibility UI tree with element bounds. tap args {x,y} real " +
+          "tree=accessibility UI tree with element bounds. model=live screen " +
+          "model (prefer over shot). diff=what changed since last model/diff. " +
+          "wait_change args {timeout_ms} waits for a real screen change. " +
+          "shot args {region:[l,t,r,b], if_changed:true} crops / skips image " +
+          "when unchanged. tap/type replies include a change diff. " +
+          "tap args {x,y} real " +
           "screen pixels. swipe args {x1,y1,x2,y2,ms}. type args {text}. " +
           "open args {package}. tap_text args {text}. " +
           "wait_text args {text,timeout_ms}. wait args {ms}. " +

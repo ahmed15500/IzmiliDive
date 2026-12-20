@@ -55,3 +55,24 @@ Ahmed's own Android equivalent of MuseDive: Muse operates his phone (screenshot,
   (إرسال/دفع/حذف) بيترفض لشات.
 - `GET /api/health` من غير سر. خطوات الإضافة في `chatgpt-action/`
   (README + openapi.yaml للطريقة القديمة).
+
+## نموذج الشاشة / Screen model (v13)
+بدل لقطة شاشة كل مرة، الخدمة بتحتفظ بنموذج حي للشاشة (عناصر: نص/وصف/كلاس/حدود/قابل للنقر)
+بيتحدّث من أحداث Accessibility مع debounce، وكل أمر بيقارن ويتوقّع:
+- `model` — النموذج الحالي المضغوط (حزمة التطبيق، عدد العناصر، hash) من غير صورة.
+- `diff` — اللي ظهر/اختفى/اتغير نصه من آخر model/diff.
+- `wait_change {timeout_ms}` — ينتظر أول تغيير حقيقي ويرجع الفرق، بدل polling بالصور.
+- `screenshot {region:[l,t,r,b], if_changed:true}` / `shot_if_changed` — قصّ منطقة،
+  وhash بصري على نسخة 32×32 جوه التليفون؛ لو ما اتغيرتش يرجع `unchanged` من غير صورة.
+- بعد `tap`/`type`/`swipe`/`open`/`back` الرد بيحمل `change` (فرق صغير من النموذج)،
+  ومع `type` كمان `verified_text_visible` — فمفيش لقطة تحقق كل مرة. إيقافها بـ`diff:false`،
+  وضبط الانتظار بـ`settle_ms`.
+- العميل: `phone_ctl.py model | diff | waitchange [ms] | shot [out.jpg] [--region l,t,r,b] [--if-changed]`.
+- كل الأوامر القديمة زي ما هي (توافق خلفي كامل)، وجسر ChatGPT بنفس حدوده
+  (لا confirm/send/pay/delete) مع إضافة الأنواع الجديدة للقراءة.
+
+v13 keeps a live screen model from accessibility events (debounced) instead of
+screenshotting every step: `model`, `diff`, `wait_change`, region-cropped
+`shot_if_changed` (on-phone perceptual hash, returns `unchanged` with no image),
+and a `change` diff attached to tap/type/swipe/open/back replies. All previous
+commands and the ChatGPT bridge limits are unchanged.

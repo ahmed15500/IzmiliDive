@@ -13,7 +13,7 @@ chmod +x "$BT"/* 2>/dev/null || true
 rm -rf build && mkdir -p build/{compiled,classes,dex}
 "$BT/aapt2" compile --dir app/src/main/res -o build/compiled/res.zip
 "$BT/aapt2" link -o build/unsigned.apk -I "$AJAR" --manifest app/src/main/AndroidManifest.xml \
-  --min-sdk-version 30 --target-sdk-version 34 --version-code 12 --version-name 12.0 \
+  --min-sdk-version 30 --target-sdk-version 34 --version-code 13 --version-name 13.0 \
   --java build/gen build/compiled/res.zip
 find app/src/main/java build/gen -name '*.java' > build/sources.txt
 javac -encoding UTF-8 -source 17 -target 17 -cp "$AJAR" -d build/classes @build/sources.txt
