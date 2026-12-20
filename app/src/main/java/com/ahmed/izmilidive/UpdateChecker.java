@@ -24,16 +24,72 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Self-update from GitHub Releases (no libraries).
- * On app open: GET the latest release of ahmed15500/IzmiliDive, compare its
- * tag (e.g. "v12") with the installed versionCode, and if newer offer an
- * Arabic dialog. "تحديث" downloads the APK asset via DownloadManager and
- * opens the package installer through UpdateProvider (framework
- * ContentProvider, since AndroidX FileProvider is unavailable in the
- * manual no-Gradle build).
+ * On app open it checks once silently; the «البحث عن آخر تحديث» button
+ * checks immediately on tap (no close/reopen needed) and always shows the
+ * result inside the app. Downloading happens entirely in-app via
+ * DownloadManager with live progress, then the installer opens through
+ * UpdateProvider — no external browser ever.
  */
 public class UpdateChecker {
     private static final String LATEST_RELEASE_API =
         "https://api.github.com/repos/ahmed15500/IzmiliDive/releases/latest";
+
+    public interface StatusListener { void onStatus(String text); }
+    private static StatusListener statusListener;
+    private static boolean checking = false;
+    private static boolean downloading = false;
+
+    private static void status(Activity activity, String text) {
+        StatusListener l = statusListener;
+        if (l != null) activity.runOnUiThread(() -> l.onStatus(text));
+    }
+
+    /** Manual immediate check from the button; result always shown in-app. */
+    public static void checkManually(Activity activity, StatusListener listener) {
+        statusListener = listener;
+        if (downloading) { status(activity, "⏳ التحديث بيتنزّل دلوقتي… استنى لما يخلص."); return; }
+        if (checking) { status(activity, "⏳ جارٍ البحث عن آخر تحديث…"); return; }
+        checking = true;
+        status(activity, "⏳ جارٍ البحث عن آخر تحديث على GitHub…");
+        new Thread(() -> {
+            try {
+                JSONObject release = fetchLatestRelease();
+                checking = false;
+                if (release == null) {
+                    status(activity, "⚠ ما قدرتش أوصل لGitHub — اتأكد من النت وجرّب تاني.");
+                    return;
+                }
+                String tag = release.optString("tag_name", "");
+                int latest = parseTagVersion(tag);
+                int current = currentVersionCode(activity);
+                if (latest <= current) {
+                    status(activity, "✅ أنت على آخر نسخة (v" + current + ").");
+                    return;
+                }
+                String apkUrl = findApkUrl(release);
+                if (apkUrl == null) {
+                    status(activity, "⚠ في تحديث " + tag + " بس مفيش ملف APK مرفق في الإصدار.");
+                    return;
+                }
+                status(activity, "🆕 يوجد تحديث " + tag + " (نسختك v" + current
+                        + ") — اضغط «تنزيل» وهيتنزّل من جوه البرنامج.");
+                activity.runOnUiThread(() -> {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    new AlertDialog.Builder(activity)
+                        .setTitle("فيه تحديث جديد")
+                        .setMessage("نزل إصدار أحدث من IzmiliDive (" + tag + ")، وانت على v" + current
+                            + ".\nهيتنزّل من جوه البرنامج ويفتح المثبّت، من غير متصفح.")
+                        .setPositiveButton("تنزيل من جوه البرنامج",
+                            (d, w) -> downloadAndInstall(activity, apkUrl, tag))
+                        .setNegativeButton("بعدين", null)
+                        .show();
+                });
+            } catch (Exception e) {
+                checking = false;
+                status(activity, "⚠ البحث عن التحديث فشل — اتأكد من النت وجرّب تاني.");
+            }
+        }, "update-check-manual").start();
+    }
 
     public static void checkOnOpen(Activity activity) {
         new Thread(() -> {
@@ -52,7 +108,7 @@ public class UpdateChecker {
                         .setTitle("فيه تحديث جديد")
                         .setMessage("نزل إصدار أحدث من IzmiliDive (" + tag + ")، وانت على v" + current
                             + ".\nتحب تنزّله وتثبّته دلوقتي؟")
-                        .setPositiveButton("تحديث", (d, w) -> downloadAndInstall(activity, apkUrl, tag))
+                        .setPositiveButton("تنزيل من جوه البرنامج", (d, w) -> downloadAndInstall(activity, apkUrl, tag))
                         .setNegativeButton("بعدين", null)
                         .show();
                 });
@@ -120,7 +176,8 @@ public class UpdateChecker {
         // Android 8+: the app needs the per-app "install unknown apps" grant.
         if (Build.VERSION.SDK_INT >= 26
                 && !activity.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(activity, "اسمح لـIzmiliDive بتثبيت التطبيقات وبعدين دوس تحديث تاني",
+            status(activity, "⚠ اسمح لـIzmiliDive بتثبيت التطبيقات من الإعدادات، وبعدين ارجع واضغط «البحث عن آخر تحديث» تاني.");
+            Toast.makeText(activity, "اسمح لـIzmiliDive بتثبيت التطبيقات وبعدين ارجع واضغط الزر تاني",
                 Toast.LENGTH_LONG).show();
             activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 Uri.parse("package:" + activity.getPackageName())));
@@ -139,8 +196,17 @@ public class UpdateChecker {
         req.setMimeType("application/vnd.android.package-archive");
         req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         req.setDestinationUri(Uri.fromFile(dest));
-        final long downloadId = dm.enqueue(req);
+        final long downloadId;
+        try {
+            downloadId = dm.enqueue(req);
+        } catch (Exception e) {
+            status(activity, "⚠ بدء التنزيل فشل — جرّب تاني.");
+            return;
+        }
+        downloading = true;
+        status(activity, "⏳ بيتنزّل التحديث " + tag + " من جوه البرنامج… 0%");
         Toast.makeText(activity, "بينزّل التحديث…", Toast.LENGTH_SHORT).show();
+        pollDownloadProgress(activity, dm, downloadId, tag);
 
         BroadcastReceiver receiver = new BroadcastReceiver() {
             @Override public void onReceive(Context ctx, Intent intent) {
@@ -153,9 +219,12 @@ public class UpdateChecker {
                         ok = status == DownloadManager.STATUS_SUCCESSFUL;
                     }
                 } catch (Exception ignored) {}
+                downloading = false;
                 if (ok && dest.exists()) {
+                    status(activity, "✅ خلص التنزيل — بيفتح المثبّت دلوقتي.");
                     openInstaller(activity, dest);
                 } else {
+                    status(activity, "⚠ تنزيل التحديث فشل — اتأكد من النت واضغط الزر تاني.");
                     Toast.makeText(activity, "تنزيل التحديث فشل، جرّب تاني",
                         Toast.LENGTH_LONG).show();
                 }
@@ -167,6 +236,29 @@ public class UpdateChecker {
         } else {
             activity.registerReceiver(receiver, filter);
         }
+    }
+
+    private static void pollDownloadProgress(Activity activity, DownloadManager dm,
+                                             long downloadId, String tag) {
+        new Thread(() -> {
+            while (downloading) {
+                try (Cursor cur = dm.query(
+                        new DownloadManager.Query().setFilterById(downloadId))) {
+                    if (cur == null || !cur.moveToFirst()) break;
+                    int st = cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    if (st == DownloadManager.STATUS_SUCCESSFUL
+                            || st == DownloadManager.STATUS_FAILED) break;
+                    long done = cur.getLong(cur.getColumnIndexOrThrow(
+                            DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    long total = cur.getLong(cur.getColumnIndexOrThrow(
+                            DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                    if (total > 0)
+                        status(activity, "⏳ بيتنزّل التحديث " + tag
+                                + " من جوه البرنامج… " + (done * 100 / total) + "%");
+                } catch (Exception e) { break; }
+                try { Thread.sleep(600); } catch (InterruptedException e) { break; }
+            }
+        }, "update-download-progress").start();
     }
 
     private static void openInstaller(Activity activity, File apk) {

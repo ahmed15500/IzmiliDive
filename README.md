@@ -28,8 +28,8 @@ Ahmed's own Android equivalent of MuseDive: Muse operates his phone (screenshot,
 ## التحديث التلقائي / Self-update
 - عند فتح التطبيق، بيفحص في الخلفية آخر إصدار من GitHub Releases:
   `https://api.github.com/repos/ahmed15500/IzmiliDive/releases/latest`
-- بيقارن وسم الإصدار (tag زي `v12`) برقم النسخة المثبتة (versionCode). لو فيه أحدث، بيظهر حوار عربي بزر «تحديث».
-- «تحديث» بينزّل ملف الـAPK من أصول الإصدار (release assets) عبر DownloadManager، وبعدين يفتح مثبّت الحزم. أول مرة ممكن يطلب السماح لـIzmiliDive بتثبيت التطبيقات (Install unknown apps) — اسمح وارجع دوس «تحديث».
+- بيقارن وسم الإصدار (tag زي `v12`) برقم النسخة المثبتة (versionCode). لو فيه أحدث، بيظهر حوار عربي بزر «تنزيل من جوه البرنامج». وفي الواجهة زر «🔄 البحث عن آخر تحديث» يفحص فورًا عند الضغط من غير قفل/فتح ويعرض النتيجة داخل التطبيق (أنت على آخر نسخة/يوجد تحديث/فشل شبكة).
+- التنزيل كله من جوه البرنامج عبر DownloadManager مع نسبة تقدّم حية في الواجهة، وبعدين يفتح مثبّت الحزم — لا متصفح خارجي. أول مرة ممكن يطلب السماح لـIzmiliDive بتثبيت التطبيقات (Install unknown apps) — اسمح وارجع اضغط «البحث عن آخر تحديث».
 - مهم: كل إصدار لازم يتنشر بوسم `v<versionCode>` (مثال: versionCode 11 ← وسم `v11`) وملف APK مرفق في الإصدار، ولازم الـAPK يكون موقّع بنفس مفتاح التوقيع بتاع النسخة المثبتة وإلا أندرويد هيرفض التثبيت فوقها.
 - On launch the app checks the latest GitHub Release in the background, compares its tag (`v<versionCode>`) with the installed versionCode, and offers a one-tap download + install. Release APKs must be signed with the same key as the installed copy.
 

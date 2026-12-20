@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     private static final int AMBER = Color.parseColor("#FFB340");
 
     private EditText relayEt, tokenEt, hubEt;
+    private TextView updateStatusView;
     private LinearLayout statusBox;
     private boolean tokenShown = false;
 
@@ -200,6 +201,22 @@ public class MainActivity extends Activity {
             refresh();
         }), lp());
         root.addView(setCard, cardLp());
+
+        // ===== بطاقة التحديثات =====
+        LinearLayout updCard = card();
+        updCard.addView(text("🔄 التحديثات", 18, INK, true));
+        TextView updHint = text("اضغط الزر في أي وقت للبحث عن آخر تحديث فورًا — "
+                + "مش لازم تقفل وتفتح. ولو في نسخة أحدث هتتنزّل من جوه البرنامج "
+                + "نفسه ويفتح المثبّت، من غير متصفح.", 15, MUTED, false);
+        updHint.setLineSpacing(dp(3), 1f);
+        updCard.addView(updHint);
+        updateStatusView = text("لسه ما اتعملش بحث يدوي عن تحديث.", 15, TEAL_BRIGHT, false);
+        updateStatusView.setLineSpacing(dp(3), 1f);
+        updCard.addView(updateStatusView);
+        updCard.addView(primaryButton("🔄 البحث عن آخر تحديث", v ->
+                UpdateChecker.checkManually(this,
+                        text -> updateStatusView.setText(text))), lp());
+        root.addView(updCard, cardLp());
 
         // ===== بطاقة تحذير =====
         LinearLayout warnCard = card();
