@@ -2,8 +2,11 @@
 # Manual APK build (no Gradle): aapt2 + javac + d8 + zipalign + apksigner.
 # Needs JDK 17 and Android SDK platform 34 + build-tools 34.
 set -euo pipefail
-KEY_PASS="${IZMILIDIVE_KEY_PASS:-$(cat signing/keystore.pass 2>/dev/null)}"
 cd "$(dirname "$0")"
+# CI has no signing/ (excluded from the public repo): fall back to a throwaway
+# password so the workflow still verifies the code compiles. Locally the real
+# keystore.pass is used, keeping release signatures unchanged.
+KEY_PASS="${IZMILIDIVE_KEY_PASS:-$(cat signing/keystore.pass 2>/dev/null || echo izmili-ci-build)}"
 JAVA_HOME="${JAVA_HOME:-$HOME/workspace/tools/jdk17}"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/workspace/tools/android-sdk}"
 BT="$ANDROID_HOME/build-tools/android-14"
