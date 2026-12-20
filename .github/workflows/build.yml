@@ -17,6 +17,6 @@ jobs:
           ln -sfn "$JAVA_HOME" "$HOME/workspace/tools/jdk17"
           # build-apk.sh expects build-tools/android-14 layout from the direct zip
           ln -sfn "$ANDROID_HOME/build-tools/34.0.0" "$ANDROID_HOME/build-tools/android-14"
-          ./build-apk.sh
+          bash build-apk.sh
       - uses: actions/upload-artifact@v4
         with: { name: IzmiliDive-apk, path: IzmiliDive.apk }
